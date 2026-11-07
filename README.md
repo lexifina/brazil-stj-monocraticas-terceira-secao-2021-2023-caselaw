@@ -4,8 +4,8 @@ Part of [lexifina/global-law](https://github.com/lexifina/global-law), one git h
 
 Every monocratic decision (decisão monocrática terminativa) of the STJ's criminal law: the ministers of the 5th and 6th Turmas, published in the Diário da Justiça in
 2021-2023, that the STJ's open-data portal publishes with its full text, as a git history: one file per decision, one commit
-per decision. 44,725 decisions from 2021-02-01 to 2021-05-31, as the portal held them on 2026-11-07; 3 dated the
-day decided (the closing "Brasília, 1º de outubro de 2026"), 44,722 the day published, where the text gives no date.
+per decision. 54,434 decisions from 2021-02-01 to 2021-06-30, as the portal held them on 2026-11-07; 4 dated the
+day decided (the closing "Brasília, 1º de outubro de 2026"), 54,430 the day published, where the text gives no date.
 The acórdãos (the chambers' judgments) are in lexifina/brazil-stj-<section>-caselaw.
 
 ## Questions as git commands
@@ -28,7 +28,7 @@ laws: every commit is `Kind: court`.
 ## The judgment overlay
 As in the acórdão repos: citations in the text ("art. 1.022 do CPC", "art. 5º, LV, da CF", "art. 33 da Lei n.
 11.343/2006"), kept where they land on an article file brazil-law holds, each row pinned to the article's version on the
-day decided. 159,643 are linked.
+day decided. 193,787 are linked.
 
 ## Source and licence
 From the STJ's open-data portal, dataset "Íntegras de Decisões Terminativas e Acórdãos do Diário da Justiça", under the
