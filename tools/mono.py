@@ -10,9 +10,11 @@ import json
 import re
 import subprocess
 import time
+from collections import defaultdict
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+YEAR_FILE = re.compile(r'\.\d{4}\.jsonl$')
 _s = importlib.util.spec_from_file_location('br_build_m', HERE / 'build.py')
 B = importlib.util.module_from_spec(_s)
 _s.loader.exec_module(B)
@@ -99,7 +101,7 @@ The acórdãos (the chambers' judgments) are in lexifina/brazil-stj-<section>-ca
 | Question | Command |
 |---|---|
 | A decision | `cat decisions/<year>/<month>/<day>/<Class>-<number>-<document>.md` (decisions published January to March 2021: `decisions/2021/<class>/...`) |
-| By process | `grep -P '^AREsp 2.123.456\\t' decision-index.tsv` · `git log --grep='^Docket: AREsp 2.123.456$' --stat` |
+| By process | `grep -hP '^AREsp 2.123.456\\t' decision-index-*.tsv` · `git log --grep='^Docket: AREsp 2.123.456$' --stat` |
 | Decisions in a window | `git log --since=2024-03-01 --until=2024-03-31 --format='%ad %an' --date=short` |
 | Decisions applying art. 1.022 of the CPC | `cat judgments/brazil/national/acts/codigo-de-processo-civil/art-1022.jsonl` |
 | Who wrote a line? | `git blame decisions/...` |
@@ -112,7 +114,8 @@ Presidency's and ministers' whose chamber is not known are filed with the Corte 
 laws: every commit is `Kind: court`.
 
 ## The judgment overlay
-As in the acórdão repos: citations in the text ("art. 1.022 do CPC", "art. 5º, LV, da CF", "art. 33 da Lei n.
+Filed by year, as is the decision index (`judgments/<law>/<article>.<year>.jsonl`, `decision-index-<year>.tsv`), so
+that no file outgrows GitHub's 100 MB. As in the acórdão repos: citations in the text ("art. 1.022 do CPC", "art. 5º, LV, da CF", "art. 33 da Lei n.
 11.343/2006"), kept where they land on an article file brazil-law holds, each row pinned to the article's version on the
 day decided. {n_refs:,} are linked.
 
@@ -153,7 +156,8 @@ def append(repo: Path, recs: list, res, ver, today: str, fetched: str, log=print
     head = git(repo, 'rev-parse', '--verify', '-q', 'refs/heads/main', check=False).strip()
     index, old_docs = {}, {}
     if head:
-        for l in cat_files(repo, head, ['decision-index.tsv'])['decision-index.tsv'].splitlines()[1:]:
+        idx_files = ['decision-index.tsv'] + [f'decision-index-{y}.tsv' for y in range(2000, 2051)]
+        for l in (l for t in cat_files(repo, head, idx_files).values() for l in t.splitlines()[1:]):
             ref, _, p = l.partition('\t')
             index.setdefault(ref, p)
     w, overlay, new_refs, n_new, n_cor, miss = [], {}, [], 0, 0, 0
@@ -187,16 +191,39 @@ def append(repo: Path, recs: list, res, ver, today: str, fetched: str, log=print
         have_paths[f"STJ {r['seq']}"] = path
     if not w:
         return 0, 0
-    files = {}
-    rels = [f'judgments/{B.LAW_CORPUS}/{p[:-3]}.jsonl' for p in sorted(overlay)]
-    olds = cat_files(repo, head, rels + ['decision-index.tsv', 'unresolved.csv']) if head else {}
-    for p, rel in zip(sorted(overlay), rels):
-        allr = [json.loads(l) for l in olds.get(rel, '').splitlines() if l.strip()] + overlay[p]
+    # The overlay and the decision index are filed by year (judgments/<law>/<art>.<year>.jsonl, decision-index-<year>.tsv):
+    # one file for all years outgrows GitHub's 100 MB (art. 105 of the Constitution). A repo still holding the single
+    # files has them moved into the yearly ones by this commit.
+    files, deleted = {}, []
+    tree = git(repo, 'ls-tree', '-r', '--name-only', head).splitlines() if head else []
+    single_over = [p for p in tree if p.startswith('judgments/') and p.endswith('.jsonl') and not YEAR_FILE.search(p)]
+    single_index = 'decision-index.tsv' in tree
+    over_new = defaultdict(list)  # yearly file -> new rows
+    for p, rows_ in overlay.items():
+        for x in rows_:
+            over_new[f"judgments/{B.LAW_CORPUS}/{p[:-3]}.{x['decided'][:4]}.jsonl"].append(x)
+    index_new = defaultdict(list)
+    for x in new_refs:
+        index_new[f"decision-index-{x.rsplit(chr(9), 1)[1].split('/')[1]}.tsv"].append(x)  # decisions/<year>/...
+    olds = cat_files(repo, head, sorted(set(single_over) | set(over_new)) + ['decision-index.tsv', 'unresolved.csv']
+                     + sorted(index_new) + [f'decision-index-{y}.tsv' for y in range(2000, 2051)]) if head else {}
+    for p in single_over:  # move the single files' rows into the yearly ones
+        for l in olds.get(p, '').splitlines():
+            if l.strip():
+                x = json.loads(l)
+                over_new[f"{p[:-len('.jsonl')]}.{x['decided'][:4]}.jsonl"].append(x)
+        deleted.append(p)
+    if single_index:
+        for l in olds.get('decision-index.tsv', '').splitlines()[1:]:
+            index_new[f"decision-index-{l.rsplit(chr(9), 1)[1].split('/')[1]}.tsv"].append(l)
+        deleted.append('decision-index.tsv')
+    for rel, add in over_new.items():
+        allr = [json.loads(l) for l in olds.get(rel, '').splitlines() if l.strip()] + add
         allr.sort(key=lambda x: (x['decided'], x['citation'], x['decision']))
         files[rel] = ''.join(json.dumps(x, ensure_ascii=False, sort_keys=True) + '\n' for x in allr)
-    if new_refs:
-        old = olds.get('decision-index.tsv', 'reference\tpath\n').splitlines()
-        files['decision-index.tsv'] = 'reference\tpath\n' + ''.join(x + '\n' for x in sorted(set(old[1:] + new_refs)))
+    for rel, add in index_new.items():
+        old = olds.get(rel, 'reference\tpath\n').splitlines()
+        files[rel] = 'reference\tpath\n' + ''.join(x + '\n' for x in sorted(set(old[1:] + add)))
     miss += int((re.findall(r'\d+', olds.get('unresolved.csv', '')) or ['0'])[-1])
     now = int(time.time())
     # counts for the documentation, over what the repo will hold (its old history plus this batch)
@@ -211,6 +238,8 @@ def append(repo: Path, recs: list, res, ver, today: str, fetched: str, log=print
     msg = f'Documentation: overlay, decision index, README and corpus.json for {n_new} new and {n_cor} corrected decisions\n'.encode()
     w.append(b'commit refs/heads/main\nauthor Lexifina <corpus@lexifina.com> %d +0000\ncommitter %s %d +0000\n' % (now, B.COMMITTER, now))
     w.append(b'data %d\n%s\n' % (len(msg), msg))
+    for rel in deleted:
+        w.append(b'D %s\n' % rel.encode('utf-8'))
     for rel in sorted(files):
         b = files[rel].encode('utf-8')
         w.append(b'M 100644 inline %s\ndata %d\n%s\n' % (rel.encode('utf-8'), len(b), b))
