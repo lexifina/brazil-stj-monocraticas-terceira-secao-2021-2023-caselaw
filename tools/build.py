@@ -167,7 +167,9 @@ def render(r, res, ver, extra=(), layout='class'):
     cls, num, doc = docket_of(r)
     title = title_of(r)
     orgao = r.get('orgao') or None
-    if layout == 'day':  # the monocratic repos: one folder per day, so no tree grows past a day's decisions
+    # One folder per day (no git tree grows past a day's decisions): the acórdãos from 2023 and the monocratic decisions
+    # from April 2021; before those, one folder per year and class (decisions/2021/resp/...), as the first builds wrote them.
+    if day >= ('2021-04-01' if layout == 'day' else '2023-01-01'):
         path = f"decisions/{day[:4]}/{day[5:7]}/{day[8:10]}/{slug(cls) or 'STJ'}-{num or 'sn'}-{r['seq']}.md"
     else:
         path = f"decisions/{day[:4]}/{slug(cls).lower() or 'outros'}/{slug(cls) or 'STJ'}-{num or 'sn'}-{r['seq']}.md"
@@ -266,7 +268,7 @@ published in the Diário da Justiça ({by_pub:,}). {mark:,} acórdãos from {fir
 
 | Question | Command |
 |---|---|
-| An acórdão | `cat decisions/<year>/<class>/<Class>-<number>-<document>.md` |
+| An acórdão | `cat decisions/<year>/<class>/<Class>-<number>-<document>.md` (from 2023: `decisions/<year>/<month>/<day>/<Class>-<number>-<document>.md`) |
 | By process | `grep -P '^REsp 1.772.086\\t' decision-index.tsv` · `git log --grep='^Docket: REsp 1.772.086$' --stat` |
 | By registration number | `grep -P '^201802644066\\t' decision-index.tsv` |
 | Acórdãos decided in a window | `git log --since=2024-03-01 --until=2024-03-31 --format='%ad %an' --date=short` |
