@@ -98,7 +98,7 @@ The acórdãos (the chambers' judgments) are in lexifina/brazil-stj-<section>-ca
 
 | Question | Command |
 |---|---|
-| A decision | `cat decisions/<year>/<class>/<Class>-<number>-<document>.md` |
+| A decision | `cat decisions/<year>/<month>/<day>/<Class>-<number>-<document>.md` (decisions published January to March 2021: `decisions/2021/<class>/...`) |
 | By process | `grep -P '^AREsp 2.123.456\\t' decision-index.tsv` · `git log --grep='^Docket: AREsp 2.123.456$' --stat` |
 | Decisions in a window | `git log --since=2024-03-01 --until=2024-03-31 --format='%ad %an' --date=short` |
 | Decisions applying art. 1.022 of the CPC | `cat judgments/brazil/national/acts/codigo-de-processo-civil/art-1022.jsonl` |
@@ -165,7 +165,7 @@ def append(repo: Path, recs: list, res, ver, today: str, fetched: str, log=print
     for r in sorted(recs, key=lambda r: (B.day_of(r), r['processo'] or '', r['seq'])):
         have = have_paths.get(f"STJ {r['seq']}")
         extra = (f'Corrected: {today}',) if have else ()
-        day, path, body, author, email, msg, rows, refs, m = B.render(r, res, ver, extra)
+        day, path, body, author, email, msg, rows, refs, m = B.render(r, res, ver, extra, layout='day')
         if day > today:
             continue
         if have:

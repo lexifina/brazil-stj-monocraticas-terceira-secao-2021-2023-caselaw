@@ -162,12 +162,15 @@ def day_of(r) -> str:
     return r['decided'] if r.get('decided') and ISO.match(r['decided']) else r['published']
 
 
-def render(r, res, ver, extra=()):
+def render(r, res, ver, extra=(), layout='class'):
     day = day_of(r)
     cls, num, doc = docket_of(r)
     title = title_of(r)
     orgao = r.get('orgao') or None
-    path = f"decisions/{day[:4]}/{slug(cls).lower() or 'outros'}/{slug(cls) or 'STJ'}-{num or 'sn'}-{r['seq']}.md"
+    if layout == 'day':  # the monocratic repos: one folder per day, so no tree grows past a day's decisions
+        path = f"decisions/{day[:4]}/{day[5:7]}/{day[8:10]}/{slug(cls) or 'STJ'}-{num or 'sn'}-{r['seq']}.md"
+    else:
+        path = f"decisions/{day[:4]}/{slug(cls).lower() or 'outros'}/{slug(cls) or 'STJ'}-{num or 'sn'}-{r['seq']}.md"
     cites = res.from_text(r['text'], day)
     kept = [(p, how) for p, how in cites if not ver.get(p) or ver[p][0][0] <= day]
     miss = len(cites) - len(kept)

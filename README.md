@@ -4,15 +4,15 @@ Part of [lexifina/global-law](https://github.com/lexifina/global-law), one git h
 
 Every monocratic decision (decisão monocrática terminativa) of the STJ's criminal law: the ministers of the 5th and 6th Turmas, published in the Diário da Justiça in
 2021-2023, that the STJ's open-data portal publishes with its full text, as a git history: one file per decision, one commit
-per decision. 24,269 decisions from 2021-02-01 to 2021-03-30, as the portal held them on 2026-11-07; 1 dated the
-day decided (the closing "Brasília, 1º de outubro de 2026"), 24,268 the day published, where the text gives no date.
+per decision. 33,578 decisions from 2021-02-01 to 2021-04-30, as the portal held them on 2026-11-07; 1 dated the
+day decided (the closing "Brasília, 1º de outubro de 2026"), 33,577 the day published, where the text gives no date.
 The acórdãos (the chambers' judgments) are in lexifina/brazil-stj-<section>-caselaw.
 
 ## Questions as git commands
 
 | Question | Command |
 |---|---|
-| A decision | `cat decisions/<year>/<class>/<Class>-<number>-<document>.md` |
+| A decision | `cat decisions/<year>/<month>/<day>/<Class>-<number>-<document>.md` (decisions published January to March 2021: `decisions/2021/<class>/...`) |
 | By process | `grep -P '^AREsp 2.123.456\t' decision-index.tsv` · `git log --grep='^Docket: AREsp 2.123.456$' --stat` |
 | Decisions in a window | `git log --since=2024-03-01 --until=2024-03-31 --format='%ad %an' --date=short` |
 | Decisions applying art. 1.022 of the CPC | `cat judgments/brazil/national/acts/codigo-de-processo-civil/art-1022.jsonl` |
@@ -28,7 +28,7 @@ laws: every commit is `Kind: court`.
 ## The judgment overlay
 As in the acórdão repos: citations in the text ("art. 1.022 do CPC", "art. 5º, LV, da CF", "art. 33 da Lei n.
 11.343/2006"), kept where they land on an article file brazil-law holds, each row pinned to the article's version on the
-day decided. 85,758 are linked.
+day decided. 118,672 are linked.
 
 ## Source and licence
 From the STJ's open-data portal, dataset "Íntegras de Decisões Terminativas e Acórdãos do Diário da Justiça", under the
